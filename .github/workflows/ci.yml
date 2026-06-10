@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        preset: [debug, release, sanitize]
+      fail-fast: false
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake g++
+
+      - name: Configure CMake (${{ matrix.preset }})
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build (${{ matrix.preset }})
+        run: cmake --build --preset ${{ matrix.preset }} --parallel $(nproc)
+
+      - name: Test (${{ matrix.preset }})
+        if: matrix.preset != 'sanitize'
+        working-directory: build/${{ matrix.preset }}
+        run: ctest --output-on-failure
+
+      - name: Test with sanitizers (${{ matrix.preset }})
+        if: matrix.preset == 'sanitize'
+        working-directory: build/${{ matrix.preset }}
+        run: ctest --output-on-failure

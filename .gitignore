@@ -1,0 +1,5 @@
+build/
+.sisyphus/
+*.tmp
+*.log
+.DS_Store
